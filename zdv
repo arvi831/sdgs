@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eyes Follow Hands</title>
+
+<style>
+body {
+  margin: 0;
+  background: #111;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+}
+
+.eye {
+  width: 180px;
+  height: 180px;
+  background: white;
+  border-radius: 50%;
+  position: relative;
+  overflow: hidden;
+}
+
+.pupil {
+  width: 65px;
+  height: 65px;
+  background: black;
+  border-radius: 50%;
+  position: absolute;
+  left: 57px;
+  top: 57px;
+}
+
+#status {
+  position: fixed;
+  bottom: 20px;
+  color: white;
+  font: 16px Arial;
+}
+
+#video {
+  position: fixed;
+  bottom: 55px;
+  right: 15px;
+  width: 160px;
+  border-radius: 12px;
+  transform: scaleX(-1);
+}
+</style>
+</head>
+
+<body>
+
+<div class="eye"><div class="pupil"></div></div>
+<div class="eye"><div class="pupil"></div></div>
+
+<video id="video" autoplay playsinline muted></video>
+<div id="status">Подключение камеры...</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+
+<script>
+const video = document.getElementById("video");
+const status = document.getElementById("status");
+const pupils = document.querySelectorAll(".pupil");
+
+async function start() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: true
+    });
+
+    video.srcObject = stream;
+    await video.play();
+
+    const hands = new Hands({
+      locateFile: file =>
+        https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}
+    });
+
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+
+    hands.onResults(results => {
+      if (results.multiHandLandmarks &&
+          results.multiHandLandmarks.length > 0) {
+
+        const hand = results.multiHandLandmarks[0][9];
+
+        const x = (0.5 - hand.x) * 90;
+        const y = (hand.y - 0.5) * 90;
+
+        pupils.forEach(pupil => {
+          pupil.style.transform =
+            translate(${x}px, ${y}px);
+        });
+
+        status.textContent = "Рука обнаружена!";
+      } else {
+        status.textContent = "Покажи руку камере";
+      }
+    });
+
+    status.textContent = "Камера включена. Загружаю распознавание...";
+
+    async function detect() {
+      if (video.readyState >= 2) {
+        await hands.send({image: video});
+      }
+      requestAnimationFrame(detect);
+    }
+
+    detect();
+
+  } catch (error) {
+    status.textContent = "Ошибка: " + error.message;
+  }
+}
+
+start();
+</script>
+
+</body>
+</html>
